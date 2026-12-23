@@ -227,3 +227,34 @@ def test_ecapa_embed_batch_pads_and_passes_wav_lens():
     assert rms == pytest.approx([10 ** (-23 / 20)] * 2, rel=0.02)
     single = e.embed(clips[0])
     assert single.shape == (2,)
+
+
+def test_ecapa_copies_model_files_instead_of_symlinking(monkeypatch, tmp_path):
+    """Symlinks fail on Windows without admin rights or developer mode (WinError 1314)."""
+    import sys
+    from types import ModuleType, SimpleNamespace
+
+    from app.speakers.embedder import EcapaEmbedder
+
+    calls = []
+
+    class FakeClassifier:
+        @classmethod
+        def from_hparams(cls, **kwargs):
+            calls.append(kwargs)
+            return cls()
+
+        def eval(self):
+            pass
+
+    names = ("torch", "speechbrain", "speechbrain.inference", "speechbrain.inference.speaker",
+             "speechbrain.utils", "speechbrain.utils.fetching")
+    fakes = {name: ModuleType(name) for name in names}
+    fakes["speechbrain.inference.speaker"].EncoderClassifier = FakeClassifier
+    fakes["speechbrain.utils.fetching"].LocalStrategy = SimpleNamespace(SYMLINK="link", COPY="copy")
+    for name, module in fakes.items():
+        monkeypatch.setitem(sys.modules, name, module)
+
+    EcapaEmbedder(tmp_path)
+
+    assert [c["local_strategy"] for c in calls] == ["copy"]

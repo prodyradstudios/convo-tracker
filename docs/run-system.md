@@ -28,14 +28,22 @@ If switching or pulling fails because of local changes or diverging branches,
 keep those changes and inspect the error; do not reset or delete the checkout.
 The old `claude/keen-cannon-sxbxab` branch is no longer the installation target.
 
-3. Activate your existing `.venv` as described below and refresh dependencies:
+3. Refresh the packages, still from the repository root. On a Mac:
 
 ```bash
-python -m pip install -r backend/requirements.txt
+source .venv/bin/activate
+python -m pip install -r backend/requirements-ml.txt
 ```
 
-If using ECAPA, refresh `backend/requirements-ml.txt` with the platform-specific
-command from **Install** instead. Your voice samples remain in `backend/data`.
+On Windows:
+
+```powershell
+.venv\Scripts\python.exe -m pip install -r backend\requirements-ml.txt --extra-index-url https://download.pytorch.org/whl/cpu
+```
+
+If you chose the smaller install, use `requirements.txt` instead of
+`requirements-ml.txt`. If your `.venv` is inside `backend`, write `backend/.venv`
+instead of `.venv`. Your voice samples remain in `backend/data`.
 4. Follow **Run** from this same checkout, then hard-refresh the browser with
    **Ctrl+Shift+R** (Windows/Linux) or **Cmd+Shift+R** (Mac).
 
@@ -60,7 +68,7 @@ You need Python 3.11 to 3.13 (3.12 recommended), git, a Chromium-based browser, 
 
 | Item | Requirement | Check |
 | --- | --- | --- |
-| Python | 3.11, 3.12 or 3.13 | `python3 --version` |
+| Python | 3.11, 3.12 or 3.13 (Intel Mac: 3.11 or 3.12) | `python3 --version` |
 | OS | macOS (Apple Silicon or Intel), Linux, or Windows | none |
 | Browser | Chrome or Edge (Safari and Firefox untested) | none |
 | Audio input | Microphone, or browser-shared tab/system audio; support depends on browser and OS | Choose **Audio input** in the app |
@@ -150,6 +158,7 @@ To use the short `pip` and `python` commands instead, activate once per window w
 | Symptom | Fix |
 | --- | --- |
 | `Activate.ps1 cannot be loaded because running scripts is disabled` | Run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once, answer Y, then activate again |
+| `WinError 1314` / `A required privilege is not held by the client` | An older copy of the app: Windows blocked it from linking the voice model files. Follow **Update an existing installation**, then start again |
 | `py` or `python` is not recognized | Reopen PowerShell after installing Python; or reinstall from python.org with "Add python.exe to PATH" ticked |
 | `WinError 126` or a missing `.dll` when starting | Install the Visual C++ runtime: `winget install Microsoft.VCRedist.2015+.x64`, then retry |
 | Windows Firewall prompt on first start | Choose **Cancel** or private networks only; the app only needs `localhost` |
@@ -158,7 +167,7 @@ Using Command Prompt instead of PowerShell: activate with `.venv\Scripts\activat
 
 ## Run
 
-Start the server from the `backend` folder with the virtual environment active, then use the app at http://localhost:8000. To receive new features, complete **Update an existing installation** first; these startup commands do not update the code.
+From the repo root, activate the virtual environment and start the server from the `backend` folder (on Windows, use step 4 of **Windows (PowerShell)**), then use the app at http://localhost:8000. To receive new features, complete **Update an existing installation** first; these startup commands do not update the code.
 
 1. Start the server:
 
@@ -212,7 +221,7 @@ The full list, including `CT_MAX_UTTERANCE_S`, `CT_TURN_WINDOW_S` and `CT_TURN_H
 
 ## Run the tests
 
-The automated tests need no microphone and no AI models; they use synthetic voices and stand-in models. Expect 228 passed.
+The automated tests need no microphone and no AI models; they use synthetic voices and stand-in models. Every test should pass. Run these from the repo root:
 
 ```bash
 source .venv/bin/activate
@@ -230,6 +239,8 @@ Most problems come from the wrong Python version, the wrong folder, or an inacti
 | Audio input / Computer audio selector is missing | An older checkout or cached frontend is being served | Follow **Update an existing installation**, verify `git grep` and the served-HTML check, then hard-refresh the browser |
 | `pkg-config is required for building PyAV` | Python too new or too old for the prebuilt packages | Delete `.venv` and recreate it with `python3.12`, then reinstall |
 | `No module named 'uvicorn'` | The install failed or the venv isn't active | Activate the venv (`(.venv)` in the prompt) and rerun the install |
+| `No such file or directory: .venv/bin/activate` | You are inside `backend`, or `.venv` was created there | `cd ..` first; if `.venv` is inside `backend`, use `source backend/.venv/bin/activate` from the repo root |
+| `Numpy is not available` or `compiled using NumPy 1.x` (Intel Mac) | PyTorch for Intel Macs cannot use NumPy 2 | Update the code, then rerun the `requirements-ml.txt` install |
 | `Could not open requirements file: backend/requirements-ml.txt` | You are already inside `backend` | Drop the `backend/` prefix, or `cd ..` first |
 | Footer says `mfcc` | Basic speaker matcher is active; real transcription still works | Install ECAPA extras if better speaker recognition is needed |
 | Footer says `null`, or lines show `[speech …s]` | `CT_TRANSCRIBER=null` explicitly disables transcription | Remove that setting or use `CT_TRANSCRIBER=whisper`, then restart |

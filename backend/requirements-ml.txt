@@ -8,6 +8,8 @@
 # On macOS plain `pip install -r requirements-ml.txt` is fine (PyPI torch is CPU/MPS).
 # Models are fetched from huggingface.co on first start (ECAPA + Whisper).
 -r requirements.txt
-speechbrain>=1.0
+speechbrain>=1.1
 torch>=2.1
 torchaudio>=2.1
+# Intel Macs: the last PyTorch built for them (2.2.2) cannot use NumPy 2.
+numpy<2; sys_platform == "darwin" and platform_machine == "x86_64"

@@ -276,13 +276,16 @@ class EcapaEmbedder:
     def __init__(self, savedir: Path, device: str = "cpu") -> None:
         import torch  # noqa: F401  (fail early if missing)
 
-        try:  # SpeechBrain >= 1.0
-            from speechbrain.inference.speaker import EncoderClassifier
-        except ImportError:  # SpeechBrain 0.5.x
-            from speechbrain.pretrained import EncoderClassifier  # type: ignore
+        from speechbrain.inference.speaker import EncoderClassifier
+        from speechbrain.utils.fetching import LocalStrategy
 
+        # SpeechBrain symlinks model files into savedir by default. Windows refuses
+        # that without administrator rights or developer mode (WinError 1314).
         self._model = EncoderClassifier.from_hparams(
-            source=self.source, savedir=str(savedir), run_opts={"device": device}
+            source=self.source,
+            savedir=str(savedir),
+            run_opts={"device": device},
+            local_strategy=LocalStrategy.COPY,
         )
         self._model.eval()
         self._lock = threading.Lock()
